@@ -2,6 +2,28 @@ import axios from 'axios'
 import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 
+const animationStyles = `
+    @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(16px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes drive {
+        0% { left: -15%; }
+        100% { left: 100%; }
+    }
+    @keyframes pop {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.12); }
+        100% { transform: scale(1); }
+    }
+    .fade-up { animation: fadeUp 0.45s ease-out both; }
+    .drive { animation: drive 1.4s linear infinite; }
+    .pop { animation: pop 0.3s ease-out; }
+    @media (prefers-reduced-motion: reduce) {
+        .fade-up, .drive, .pop { animation: none; }
+    }
+`
+
 const BusSeats = ({ token }) => {
     const [bus, setBus] = useState(null)
     const [seats, setSeats] = useState([])
@@ -40,8 +62,12 @@ const BusSeats = ({ token }) => {
 
     if (isLoading) {
         return (
-            <div className="flex justify-center items-center min-h-screen">
-                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-indigo-500"></div>
+            <div className="flex flex-col justify-center items-center min-h-screen bg-emerald-50" role="status">
+                <style>{animationStyles}</style>
+                <div className="relative w-56 h-10 overflow-hidden border-b-4 border-dashed border-emerald-300">
+                    <span className="drive absolute bottom-0 text-3xl" aria-hidden="true"><span className="inline-block" style={{ transform: 'scaleX(-1)' }}>🚌</span></span>
+                </div>
+                <p className="mt-4 text-emerald-800 font-medium">Loading seats...</p>
             </div>
         )
     }
@@ -49,7 +75,8 @@ const BusSeats = ({ token }) => {
     if (error) {
         return (
             <div className="p-4 max-w-4xl mx-auto">
-                <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative">
+                <style>{animationStyles}</style>
+                <div className="fade-up bg-red-50 border-l-4 border-red-500 text-red-700 px-5 py-4 rounded-lg shadow" role="alert">
                     <strong>Error! </strong>
                     {error}
                 </div>
@@ -58,26 +85,37 @@ const BusSeats = ({ token }) => {
     }
 
     return (
-        <div className="container mx-auto px-4 py-8">
+        <div className="min-h-screen bg-emerald-50">
+            <style>{animationStyles}</style>
+            <div className="container mx-auto max-w-4xl px-4 py-8">
 
-            {bus && (
-                <div className="bg-white rounded-xl shadow-md overflow-hidden mb-8">
-                    <div className="p-6">
-                        <h1 className="text-2xl font-bold text-gray-800 mb-4">{bus.bus_name}</h1>
+                {bus && (
+                    <div className="fade-up bg-emerald-800 text-white rounded-2xl p-6 mb-6">
+                        <h1 className="text-2xl md:text-3xl font-extrabold">{bus.bus_name}</h1>
+                        <p className="text-emerald-100">Bus: {bus.number}</p>
 
-                        <p className="text-gray-600">
-                            {bus.origin} → {bus.destination}
-                        </p>
-                        <p className="text-gray-600">Bus: {bus.number}</p>
-                        <p className="text-gray-600">Start: {bus.start_time}</p>
-                        <p className="text-gray-600">Reach: {bus.reach_time}</p>
+                        <div className="mt-5 flex items-center gap-4">
+                            <div>
+                                <p className="font-semibold text-lg">{bus.origin}</p>
+                                <p className="text-sm text-emerald-100">Start: {bus.start_time}</p>
+                            </div>
+                            <div className="flex-1 border-t-2 border-dashed border-emerald-400"></div>
+                            <div className="text-right">
+                                <p className="font-semibold text-lg">{bus.destination}</p>
+                                <p className="text-sm text-emerald-100">Reach: {bus.reach_time}</p>
+                            </div>
+                        </div>
                     </div>
-                </div>
-            )}
+                )}
 
-            <div className="bg-white rounded-xl shadow-md overflow-hidden">
-                <div className="p-6">
-                    <h2 className="text-xl font-bold text-gray-800 mb-6">Select Your Seat</h2>
+                <div className="fade-up bg-white rounded-2xl shadow-lg p-6" style={{ animationDelay: '0.1s' }}>
+                    <h2 className="text-xl font-bold text-gray-900 mb-3">Select Your Seat</h2>
+
+                    <div className="flex flex-wrap gap-4 text-sm text-gray-600 mb-6">
+                        <span className="flex items-center gap-2"><span className="w-4 h-4 rounded border-2 border-emerald-500 bg-emerald-50"></span>Available</span>
+                        <span className="flex items-center gap-2"><span className="w-4 h-4 rounded bg-amber-400"></span>Selected</span>
+                        <span className="flex items-center gap-2"><span className="w-4 h-4 rounded bg-gray-300"></span>Booked</span>
+                    </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                         {seats.map((seat) => (
@@ -85,12 +123,13 @@ const BusSeats = ({ token }) => {
                                 key={seat.id}
                                 onClick={() => !seat.is_booked && handleSelectSeat(seat.id)}
                                 disabled={seat.is_booked}
-                                className={`p-4 rounded-lg transition ${
+                                aria-pressed={selectedSeat === seat.id}
+                                className={`p-4 rounded-t-2xl rounded-b-md border-2 border-b-8 font-bold transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 ${
                                     seat.is_booked
-                                        ? 'bg-red-200 cursor-not-allowed'
+                                        ? 'bg-gray-200 border-gray-300 text-gray-400 line-through cursor-not-allowed'
                                         : selectedSeat === seat.id
-                                            ? 'bg-yellow-200'
-                                            : 'bg-green-200 hover:bg-green-300'
+                                            ? 'cursor-pointer pop bg-amber-300 border-amber-500 text-amber-900'
+                                            : 'cursor-pointer bg-emerald-50 border-emerald-500 text-emerald-800 hover:bg-emerald-100 hover:-translate-y-1 active:scale-95'
                                 }`}
                             >
                                 {seat.seat_number}
@@ -102,21 +141,21 @@ const BusSeats = ({ token }) => {
                     {selectedSeat && (
                         <button
                             onClick={() => navigate(`/payment/${busId}/${selectedSeat}`)}
-                            className="mt-6 px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600"
+                            className="fade-up cursor-pointer mt-8 w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 px-4 rounded-lg transition active:scale-95"
                         >
                             Proceed to Payment
                         </button>
                     )}
                 </div>
+
+                <button
+                    onClick={() => navigate('/my-bookings')}
+                    className="mt-4 cursor-pointer w-full sm:w-auto border border-emerald-700 text-emerald-800 hover:bg-white font-bold py-2.5 px-4 rounded-lg transition active:scale-95"
+                >
+                    View Booking Details
+                </button>
+
             </div>
-
-            <button
-                onClick={() => navigate('/my-bookings')}
-                className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-            >
-                View Booking Details
-            </button>
-
         </div>
     )
 }
